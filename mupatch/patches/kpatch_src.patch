@@ -1,0 +1,197 @@
+diff --git a/kernel/Makefile b/kernel/Makefile
+index 44e7516..0f58c2d 100644
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -24,6 +24,7 @@ X86_LD ?= ld
+ X86_OBJCOPY ?= objcopy
+ 
+ CFLAGS += -Wall -fno-builtin -std=gnu11 -nostdinc -mgeneral-regs-only -ffixed-x18
++CFLAGS += -fno-pic -fno-pie -fno-plt -mcmodel=small
+ CFLAGS += -g
+ 
+ # kpimg-x86 links at 0 and runs from wherever it was injected, and the linker
+diff --git a/kernel/patch/android/userd.c b/kernel/patch/android/userd.c
+index 2781f55..31e2499 100644
+--- a/kernel/patch/android/userd.c
++++ b/kernel/patch/android/userd.c
+@@ -46,13 +46,13 @@
+ #define REPLACE_RC_FILE "/dev/user_init.rc"
+ 
+ #define ADB_FLODER "/data/adb/"
+-#define AP_DIR "/data/adb/ap/"
++#define AP_DIR "/data/adb/mup/"
+ #define DEV_LOG_DIR "/dev/user_init_log/"
+ #define AP_BIN_DIR AP_DIR "bin/"
+ #define AP_LOG_DIR AP_DIR "log/"
+ #define MAGISK_SCTX "u:r:magisk:s0"
+-#define APD_PATH "/data/adb/apd"
+-#define AP_PACKAGE_CONFIG_PATH "/data/adb/ap/package_config"
++#define APD_PATH "/data/adb/mupd"
++#define AP_PACKAGE_CONFIG_PATH "/data/adb/mup/package_config"
+ #define ANDROID_PACKAGES_LIST_PATH "/data/system/packages.list"
+ #define ANDROID_PACKAGES_LIST_TMP_PATH "/data/system/packages.list.tmp"
+ #define AP_KPM_DIR AP_DIR "kpm/"
+@@ -1403,7 +1403,7 @@ next_line:
+ KP_EXPORT_SYMBOL(load_ap_package_config);
+ 
+ /*
+- * Scan /data/adb/ap/kpm without opening children from the readdir callback.
++ * Scan /data/adb/mup/kpm without opening children from the readdir callback.
+  * Some Android kernels hold the directory inode lock while iterate_dir() is
+  * running, so child opens are deliberately deferred until after the scan.
+  * The expected layout is kpm/<module_id>/<module_id>.kpm, with an optional
+diff --git a/kernel/patch/common/selinux_hide.c b/kernel/patch/common/selinux_hide.c
+index f16b02b..8c197c1 100644
+--- a/kernel/patch/common/selinux_hide.c
++++ b/kernel/patch/common/selinux_hide.c
+@@ -6,7 +6,7 @@
+  * The kernel is driven by the post-fs-data before/after events reported via
+  * 
+  * keys off: "post-fs-data"/"before" installs the hooks (and honors the
+- * /data/adb/ap/selinux_hide control file), "after" is the finalize point.
++ * /data/adb/mup/selinux_hide control file), "after" is the finalize point.
+  *
+  * Supported only on kernels >= 4.19; below that even a forced enable is a
+  * no-op (see selinux_hide_control / selinux_hide_enable).
+@@ -50,7 +50,7 @@
+ extern int android_is_safe_mode;
+ #endif
+ 
+-#define KP_SELINUX_HIDE_FILE "/data/adb/ap/selinux_hide"
++#define KP_SELINUX_HIDE_FILE "/data/adb/mup/selinux_hide"
+ #define KP_SELINUX_HIDE_MIN_VERSION VERSION(4, 19, 0)
+ 
+ #define KP_O_RDONLY 0
+@@ -75,7 +75,7 @@ extern int android_is_safe_mode;
+ /* ---- state ---- */
+ 
+ static bool selinux_hide_enabled;
+-static bool selinux_hide_approved; /* /data/adb/ap/selinux_hide seen at "before" */
++static bool selinux_hide_approved; /* /data/adb/mup/selinux_hide seen at "before" */
+ 
+ typedef void (*security_cred_getsecid_fn)(const struct cred *c, u32 *secid);
+ static security_cred_getsecid_fn kp_security_cred_getsecid;
+@@ -131,7 +131,7 @@ static bool selinux_hide_is_supported(void)
+  * ss/ redirect hooks (context_struct_compute_av / string_to_context_struct,
+  * very noisy: one line per AV computation).
+  * Runtime switch: selinux_hide_control(2) = off, (3) = level 1, (4) = level 2,
+- * (-2) = query the current level.  The control file /data/adb/ap/selinux_hide
++ * (-2) = query the current level.  The control file /data/adb/mup/selinux_hide
+  * only governs whether the feature is enabled, not this log.
+  */
+ #define KP_QLOG_OFF 0
+diff --git a/kernel/patch/common/sucompat.c b/kernel/patch/common/sucompat.c
+index 102e335..e08809c 100644
+--- a/kernel/patch/common/sucompat.c
++++ b/kernel/patch/common/sucompat.c
+@@ -50,7 +50,7 @@ const char legacy_su_path[] = LEGACY_SU_PATH;
+ const char apd_path[] = APD_PATH;
+ extern int android_is_safe_mode;
+ #endif
+-const char sucompat_file[] = "/data/adb/ap/sucompat";
++const char sucompat_file[] = "/data/adb/mup/sucompat";
+ static const char *current_su_path = 0;
+ 
+ static int su_kstorage_gid = -1;
+diff --git a/kernel/patch/include/selinux_hide.h b/kernel/patch/include/selinux_hide.h
+index b23cf0b..01b672c 100644
+--- a/kernel/patch/include/selinux_hide.h
++++ b/kernel/patch/include/selinux_hide.h
+@@ -11,7 +11,7 @@
+  * Enabled only on kernels >= 4.19 (below that even a forced enable is a no-op).
+  * Control path mirrors kp_control_feature_sc: the manager can toggle it via the
+  * SUPERCALL_CONTROL_FEATURE supercall with name "selinux_hide", or create the
+- * file /data/adb/ap/selinux_hide so it is auto-enabled at post-fs-data.
++ * file /data/adb/mup/selinux_hide so it is auto-enabled at post-fs-data.
+  *
+  * At post-fs-data "before" the live policy is still the untouched boot policy;
+  * we deep-copy it (see selinux_sepolicy.c) so the context/access/setprocattr
+@@ -26,7 +26,7 @@
+ int selinux_hide_init(void);
+ 
+ /* Called from report_user_event for the post-fs-data before/after events.
+- * args: "before" -> install hooks (also honors the /data/adb/ap file), "after" -> finalize. */
++ * args: "before" -> install hooks (also honors the /data/adb/mup file), "after" -> finalize. */
+ int selinux_hide_post_fs_data(const char *args);
+ 
+ /* Supercall control entry. state: 1 = enable, 0 = disable, < 0 = query.
+diff --git a/kernel/patch/include/uapi/scdefs.h b/kernel/patch/include/uapi/scdefs.h
+index 904e2ed..307d040 100644
+--- a/kernel/patch/include/uapi/scdefs.h
++++ b/kernel/patch/include/uapi/scdefs.h
+@@ -98,7 +98,7 @@ struct su_profile
+ #define ECHO_PATH "/system/bin/echo"
+ #define KERNELPATCH_DATA_DIR "/data/adb/kp"
+ #define KERNELPATCH_MODULE_DATA_DIR KERNELPATCH_DATA_DIR "/modules"
+-#define APD_PATH "/data/adb/apd"
++#define APD_PATH "/data/adb/mupd"
+ #define ALL_ALLOW_SCONTEXT "u:r:kp:s0"
+ #define ALL_ALLOW_SCONTEXT_MAGISK "u:r:magisk:s0"
+ #define ALL_ALLOW_SCONTEXT_KERNEL "u:r:kernel:s0"
+diff --git a/lkm/core/init.c b/lkm/core/init.c
+index 535117f..ad8b3de 100644
+--- a/lkm/core/init.c
++++ b/lkm/core/init.c
+@@ -84,7 +84,7 @@ int __init kernelpatch_init(void)
+ 		return rc;
+ 
+ 	/* Auto-apply APatch config (su path + package allowlist) from
+-	 * /data/adb/ap. Only used on jailbroken devices where those files exist
++	 * /data/adb/mup. Only used on jailbroken devices where those files exist
+ 	 * at insmod time; the supercall path remains the manager's fallback. */
+ 	kp_su_load_config();
+ 
+diff --git a/lkm/supercall/sucompat.c b/lkm/supercall/sucompat.c
+index 6cf2aa2..51a5b85 100644
+--- a/lkm/supercall/sucompat.c
++++ b/lkm/supercall/sucompat.c
+@@ -25,8 +25,8 @@
+ #define KP_EXCLUDE_GROUP 1 /* KSTORAGE_EXCLUDE_LIST_GROUP */
+ 
+ /* APatch config files, auto-read at module init. */
+-#define AP_SU_PATH_FILE "/data/adb/ap/su_path"
+-#define AP_PACKAGE_CONFIG_PATH "/data/adb/ap/package_config"
++#define AP_SU_PATH_FILE "/data/adb/mup/su_path"
++#define AP_PACKAGE_CONFIG_PATH "/data/adb/mup/package_config"
+ 
+ static const char default_su_path[] = SU_PATH; /* "/system/bin/kp" */
+ 
+@@ -360,9 +360,9 @@ static int kp_load_package_config(void)
+ }
+ 
+ /* Auto-load the APatch config at module init (only meaningful on jailbroken
+- * devices where /data/adb/ap exists at insmod time):
+- *   - /data/adb/ap/su_path        -> su binary path
+- *   - /data/adb/ap/package_config -> per-package allow/exclude rules
++ * devices where /data/adb/mup exists at insmod time):
++ *   - /data/adb/mup/su_path        -> su binary path
++ *   - /data/adb/mup/package_config -> per-package allow/exclude rules
+  * Failure is non-fatal: the manager can still configure via supercalls. */
+ int kp_su_load_config(void)
+ {
+diff --git a/lkm/supercall/sucompat.h b/lkm/supercall/sucompat.h
+index 9df612c..4236366 100644
+--- a/lkm/supercall/sucompat.h
++++ b/lkm/supercall/sucompat.h
+@@ -37,7 +37,7 @@ int kp_su_get_ap_mod_exclude(uid_t uid);
+ const char *kp_su_get_path(void);
+ int kp_su_reset_path(const char *path);
+ 
+-/* Auto-load APatch config (/data/adb/ap/su_path + package_config) at module
++/* Auto-load APatch config (/data/adb/mup/su_path + package_config) at module
+  * init. Returns number of allow entries loaded, or negative error. */
+ int kp_su_load_config(void);
+ 
+diff --git a/user/supercall.h b/user/supercall.h
+index 1592f1a..fc89574 100644
+--- a/user/supercall.h
++++ b/user/supercall.h
+@@ -527,7 +527,7 @@ static inline long sc_su_get_safemode(const char *key)
+ }
+ 
+ /**
+- * @brief Load APatch package_config from /data/adb/ap/package_config
++ * @brief Load APatch package_config from /data/adb/mup/package_config
+  *
+  * @param key : superkey
+  * @return long : number of entries loaded if succeed, negative value if failed

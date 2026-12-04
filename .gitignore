@@ -1,0 +1,14 @@
+# 构建产物
+*.o
+*.elf
+*.img
+kpimg
+kptools
+mupd
+target/
+*.apk
+*.idsig
+
+# 本地环境
+.DS_Store
+*.log

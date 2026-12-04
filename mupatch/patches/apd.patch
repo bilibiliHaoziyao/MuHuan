@@ -1,0 +1,245 @@
+diff --git a/apd/assets/installer.sh b/apd/assets/installer.sh
+index 3b60e44..6154ab0 100644
+--- a/apd/assets/installer.sh
++++ b/apd/assets/installer.sh
+@@ -1,6 +1,6 @@
+ #!/system/bin/sh
+ ############################################
+-# APatch Module installer script
++# MuPatch Module installer script
+ # mostly from module_installer.sh
+ # and util_functions.sh in Magisk
+ ############################################
+@@ -366,7 +366,7 @@ install_module() {
+     set_permissions
+   else
+     print_title "$MODNAME" "by $MODAUTH"
+-    print_title "Powered by APatch"
++    print_title "Powered by MuPatch"
+ 
+     unzip -o "$ZIPFILE" customize.sh -d $MODPATH >&2
+ 
+diff --git a/apd/src/apd.rs b/apd/src/apd.rs
+index bc10052..688c6f5 100644
+--- a/apd/src/apd.rs
++++ b/apd/src/apd.rs
+@@ -20,7 +20,7 @@ use crate::{
+ };
+ 
+ fn print_usage(opts: &Options) {
+-    let brief = "APatch\n\nUsage: <command> [options] [-] [user [argument...]]".to_string();
++    let brief = "MuPatch\n\nUsage: <command> [options] [-] [user [argument...]]".to_string();
+     print!("{}", opts.usage(&brief));
+ }
+ 
+@@ -251,7 +251,7 @@ pub fn root_shell() -> Result<()> {
+         }
+     }
+ 
+-    // add /data/adb/ap/bin to PATH
++    // add /data/adb/mup/bin to PATH
+     #[cfg(any(target_os = "linux", target_os = "android"))]
+     add_path_to_env(defs::BINARY_DIR)?;
+ 
+diff --git a/apd/src/assets.rs b/apd/src/assets.rs
+index 6d0148d..daa7bd0 100644
+--- a/apd/src/assets.rs
++++ b/apd/src/assets.rs
+@@ -11,11 +11,11 @@ pub fn ensure_binaries() -> Result<()> {
+     utils::ensure_binary(BUSYBOX_PATH)?;
+     let resetprop_link = RESETPROP_PATH;
+     let _ = std::fs::remove_file(resetprop_link);
+-    std::os::unix::fs::symlink("/data/adb/apd", resetprop_link)?;
++    std::os::unix::fs::symlink("/data/adb/mupd", resetprop_link)?;
+ 
+     let magiskpolicy_link = MAGISKPOLICY_PATH;
+     let _ = std::fs::remove_file(magiskpolicy_link);
+-    std::os::unix::fs::symlink("/data/adb/apd", magiskpolicy_link)?;
++    std::os::unix::fs::symlink("/data/adb/mupd", magiskpolicy_link)?;
+ 
+     Ok(())
+ }
+diff --git a/apd/src/cli.rs b/apd/src/cli.rs
+index 828aac2..0890fb4 100644
+--- a/apd/src/cli.rs
++++ b/apd/src/cli.rs
+@@ -7,7 +7,7 @@ use clap::Parser;
+ use log::LevelFilter;
+ use std::path::PathBuf;
+ 
+-/// APatch cli
++/// MuPatch cli
+ #[derive(Parser, Debug)]
+ #[command(author, version = defs::VERSION_CODE, about, long_about = None)]
+ struct Args {
+@@ -24,7 +24,7 @@ struct Args {
+ 
+ #[derive(clap::Subcommand, Debug)]
+ enum Commands {
+-    /// Manage APatch modules
++    /// Manage MuPatch modules
+     Module {
+         #[command(subcommand)]
+         command: Module,
+@@ -198,7 +198,7 @@ pub fn run() -> Result<()> {
+     android_logger::init_once(
+         Config::default()
+             .with_max_level(LevelFilter::Trace) // limit log level
+-            .with_tag("APatchD")
++            .with_tag("MuPatchD")
+             .with_filter(
+                 android_logger::FilterBuilder::new()
+                     .filter_level(LevelFilter::Trace)
+diff --git a/apd/src/defs.rs b/apd/src/defs.rs
+index a48fbae..ea7d642 100644
+--- a/apd/src/defs.rs
++++ b/apd/src/defs.rs
+@@ -1,13 +1,13 @@
+ use const_format::concatcp;
+ 
+ pub const ADB_DIR: &str = "/data/adb/";
+-pub const WORKING_DIR: &str = concatcp!(ADB_DIR, "ap/");
++pub const WORKING_DIR: &str = concatcp!(ADB_DIR, "mup/");
+ pub const BINARY_DIR: &str = concatcp!(WORKING_DIR, "bin/");
+ pub const APATCH_LOG_FOLDER: &str = concatcp!(WORKING_DIR, "log/");
+ 
+ pub const AP_RC_PATH: &str = concatcp!(WORKING_DIR, ".aprc");
+ pub const GLOBAL_NAMESPACE_FILE: &str = concatcp!(ADB_DIR, ".global_namespace_enable");
+-pub const DAEMON_PATH: &str = concatcp!(ADB_DIR, "apd");
++pub const DAEMON_PATH: &str = concatcp!(ADB_DIR, "mupd");
+ 
+ pub const MODULE_DIR: &str = concatcp!(ADB_DIR, "modules/");
+ 
+diff --git a/apd/src/event.rs b/apd/src/event.rs
+index 7d7a536..675e37a 100644
+--- a/apd/src/event.rs
++++ b/apd/src/event.rs
+@@ -255,7 +255,7 @@ pub fn on_services(superkey: Option<String>) -> Result<()> {
+ fn run_uid_monitor() {
+     info!("Trigger run_uid_monitor!");
+ 
+-    let mut command = &mut Command::new("/data/adb/apd");
++    let mut command = &mut Command::new("/data/adb/mupd");
+     {
+         command = command.process_group(0);
+         command = unsafe {
+diff --git a/apd/src/late_load.rs b/apd/src/late_load.rs
+index 0b11bff..dc46f12 100644
+--- a/apd/src/late_load.rs
++++ b/apd/src/late_load.rs
+@@ -35,7 +35,7 @@ pub fn detect_kmi() -> Option<String> {
+     parse_kmi(&kernel_release()?)
+ }
+ 
+-const DEFAULT_PACKAGE: &str = "me.bmax.apatch";
++const DEFAULT_PACKAGE: &str = "cn.muhuan";
+ 
+ /// Locate the manager APK by scanning `/data/app` directly, without going
+ /// through the `package` service (binder/`pm` can be unreachable this early:
+@@ -99,7 +99,7 @@ fn read_from_assets(package: &str, name: &str) -> Result<Vec<u8>> {
+ /// `apd late-load [--module <path>] [--kmi <androidX-Y.Z>] [--package-name <pkg>]`
+ ///
+ /// Loads the KernelPatch module for the device's kernel (auto-detecting the KMI
+-/// and looking for `/data/adb/ap/{kmi}_kernelpatch.ko` when no module is given,
++/// and looking for `/data/adb/mup/{kmi}_kernelpatch.ko` when no module is given,
+ /// loading straight from the `assets` folder of the manager APK when it is missing),
+ /// then applies Magisk SELinux policy live and restarts the manager app so it
+ /// re-initializes with the freshly granted root. Module loading (mount and the
+@@ -131,7 +131,7 @@ pub fn run(
+                 };
+                 info!("detected KMI: {kmi}");
+                 let file = format!("{kmi}_kernelpatch.ko");
+-                let path = PathBuf::from(format!("/data/adb/ap/{file}"));
++                let path = PathBuf::from(format!("/data/adb/mup/{file}"));
+                 if path.exists() {
+                     insmod::insmod(&path, &[])?;
+                 } else {
+@@ -147,8 +147,8 @@ pub fn run(
+     sepolicy::apply_magisk_policy_live()?;
+ 
+     // Mark jailbreak mode active.
+-    let _ = std::fs::create_dir_all("/data/adb/ap");
+-    let _ = std::fs::write("/data/adb/ap/jailbreak", "");
++    let _ = std::fs::create_dir_all("/data/adb/mup");
++    let _ = std::fs::write("/data/adb/mup/jailbreak", "");
+ 
+     // The jailbreak needs permissive SELinux to run, but once the module, policy
+     // and manager are all in place, restore enforcing.
+@@ -170,7 +170,7 @@ pub fn run(
+         .args([
+             "start",
+             "-n",
+-            &format!("{package}/me.bmax.apatch.ui.MainActivity"),
++            &format!("{package}/org.roam.LaunchActivity"),
+         ])
+         .status();
+ 
+diff --git a/apd/src/package.rs b/apd/src/package.rs
+index 97ee0d7..c7ab895 100644
+--- a/apd/src/package.rs
++++ b/apd/src/package.rs
+@@ -49,7 +49,7 @@ fn is_blank_record(record: &csv::StringRecord) -> bool {
+ pub fn read_ap_package_config_validated() -> PackageConfigRead {
+     let max_retry = 5;
+     for _ in 0..max_retry {
+-        let file = match File::open("/data/adb/ap/package_config") {
++        let file = match File::open("/data/adb/mup/package_config") {
+             Ok(file) => file,
+             Err(e) => {
+                 warn!("Error opening file: {}", e);
+@@ -127,7 +127,7 @@ pub fn read_ap_package_config() -> Vec<PackageConfig> {
+ pub fn write_ap_package_config(package_configs: &[PackageConfig]) -> io::Result<()> {
+     let max_retry = 5;
+     for _ in 0..max_retry {
+-        let temp_path = "/data/adb/ap/package_config.tmp";
++        let temp_path = "/data/adb/mup/package_config.tmp";
+         let file = match File::create(temp_path) {
+             Ok(file) => file,
+             Err(e) => {
+@@ -174,7 +174,7 @@ pub fn write_ap_package_config(package_configs: &[PackageConfig]) -> io::Result<
+             continue;
+         }
+ 
+-        if let Err(e) = std::fs::rename(temp_path, "/data/adb/ap/package_config") {
++        if let Err(e) = std::fs::rename(temp_path, "/data/adb/mup/package_config") {
+             warn!("Error renaming temp file: {}", e);
+             thread::sleep(Duration::from_secs(1));
+             continue;
+@@ -192,7 +192,7 @@ impl PackageConfigLock {
+             .read(true)
+             .write(true)
+             .create(true)
+-            .open("/data/adb/ap/package_config.lock")
++            .open("/data/adb/mup/package_config.lock")
+         {
+             Ok(file) => file,
+             Err(e) => {
+diff --git a/apd/src/supercall.rs b/apd/src/supercall.rs
+index 7c16e71..65676ff 100644
+--- a/apd/src/supercall.rs
++++ b/apd/src/supercall.rs
+@@ -324,7 +324,7 @@ pub fn privilege_apd_profile(superkey: &Option<String>) {
+ }
+ 
+ pub fn init_load_su_path(superkey: &Option<String>) {
+-    let su_path_file = "/data/adb/ap/su_path";
++    let su_path_file = "/data/adb/mup/su_path";
+ 
+     match read_file_to_string(su_path_file) {
+         Ok(su_path) => {
+diff --git a/banner b/banner
+index 578ce52..19bec3c 100644
+--- a/banner
++++ b/banner
+@@ -1,5 +1,6 @@
+-    _    ____       _       _     
+-   / \  |  _ \ __ _| |_ ___| |__  
+-  / _ \ | |_) / _` | __/ __| '_ \ 
+- / ___ \|  __/ (_| | || (__| | | |
+-/_/   \_\_|   \__,_|\__\___|_| |_|
++ __  __  _    _ ____  _____ ____  _   _ 
++|  \/  | |  | |  _ \|  _  |  _ \| \ | |
++| |\/| | |  | | |_) | | | | |_) |  \| |
++| |  | | |__| |  __/| |_| |  __/| |\  |
++|_|  |_|\____/|_|   |_____|_|   |_| \_|
++ MuPatch daemon - fork of APatch (GPL-2.0)

@@ -1,0 +1,52 @@
+MuHuan · 慕环
+Copyright (C) 2026 MuHuan contributors
+
+This project is a source-level fork of two upstream projects.
+All upstream copyright notices are retained in their respective directories.
+
+--------------------------------------------------------------------------------
+mupatch/kernelpatch/
+--------------------------------------------------------------------------------
+KernelPatch
+Copyright (C) 2024 bmax121
+Upstream: https://github.com/bmax121/KernelPatch
+Version:  0.13.9
+License:  GNU General Public License v2.0
+
+Files in this directory remain under GPL-2.0. Modifications made by the
+MuHuan project are also provided under GPL-2.0. See mupatch/kernelpatch/LICENSE.
+
+--------------------------------------------------------------------------------
+mupatch/apd/
+--------------------------------------------------------------------------------
+APatch daemon (apd), forked as mupd
+Copyright (C) 2024 bmax121
+Upstream: https://github.com/bmax121/APatch
+Version:  11289
+License:  GNU General Public License v3.0
+
+Files in this directory remain under GPL-3.0.
+
+--------------------------------------------------------------------------------
+Remaining parts of this repository
+--------------------------------------------------------------------------------
+Copyright (C) 2026 MuHuan contributors
+License: GNU General Public License v3.0
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+--------------------------------------------------------------------------------
+Trademarks
+--------------------------------------------------------------------------------
+"KernelPatch" and "APatch" are the names of the respective upstream projects.
+MuHuan is not affiliated with, endorsed by, or sponsored by their authors.
